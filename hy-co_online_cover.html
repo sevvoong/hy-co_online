@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HY-CO ONLINE</title>
+  <style>
+    :root {
+      --bg: #0a1022;
+      --text: #eef3ff;
+      --muted: #a8b2d1;
+      --accent: #6aa3ff;
+      --glass: rgba(16, 23, 48, 0.55);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Apple SD Gothic Neo, Noto Sans KR, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* Full-bleed starry background (replace the URL with your own image file name) */
+    .sky {
+      position: fixed; inset: 0;
+      background: radial-gradient(60% 80% at 50% 30%, rgba(255,255,255,0.05), transparent 60%),
+                  radial-gradient(80% 60% at 20% 80%, rgba(120,160,255,0.06), transparent 60%),
+                  #050a18 url("night-sky.jpg") center/cover no-repeat;
+      filter: saturate(1.1) brightness(0.9);
+    }
+    /* Soft vignette */
+    .vignette { position: fixed; inset: 0; pointer-events: none;
+      box-shadow: inset 0 0 220px 120px #050914; }
+
+    header.title {
+      position: fixed; inset: 20px 20px auto 20px; z-index: 3;
+      display: flex; align-items: center; gap: .75rem;
+      user-select: none;
+    }
+    .logo { width: 44px; aspect-ratio: 1; border-radius: 10px; 
+      background: url('hy-co_image.png') center/cover no-repeat; 
+      box-shadow: 0 6px 20px rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.18);
+    }
+    .brand { font-weight: 800; letter-spacing: .5px; font-size: clamp(18px, 2.2vw, 28px); }
+    .tag { color: var(--muted); font-size: 12px; margin-left: .25rem; letter-spacing: .25px; }
+
+    /* Starfield stage */
+    .stage {
+      position: fixed; inset: 0; z-index: 1;
+      /* Subtle parallax tap/drag support */
+      transform-style: preserve-3d;
+    }
+
+    /* A clickable star */
+    .star {
+      position: absolute; width: 14px; height: 14px; border-radius: 999px;
+      background: radial-gradient(circle at 40% 40%, #fff, #d9e8ff 45%, rgba(255,255,255,0.5) 60%, rgba(255,255,255,0) 70%);
+      box-shadow:
+        0 0 6px 2px rgba(255,255,255,.9),
+        0 0 18px 6px rgba(128, 168, 255, .35),
+        0 0 42px 16px rgba(90, 120, 255, .2);
+      cursor: pointer;
+      transform: translate(-50%, -50%);
+      transition: transform .15s ease;
+    }
+    .star:focus { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .star:hover { transform: translate(-50%, -50%) scale(1.15); }
+
+    /* Star label tooltip (pure CSS, uses data-name) */
+    .star::after {
+      content: attr(data-name);
+      position: absolute; left: 50%; top: -14px; transform: translate(-50%, -100%);
+      background: rgba(10, 16, 34, .75); color: var(--text);
+      padding: .3rem .5rem; border-radius: 6px; font-size: 12px; white-space: nowrap;
+      opacity: 0; pointer-events: none; transition: opacity .12s ease, transform .12s ease;
+      border: 1px solid rgba(255,255,255,.09);
+      backdrop-filter: blur(2px);
+    }
+    .star:hover::after { opacity: 1; transform: translate(-50%, -120%); }
+
+    /* Info panel */
+    .panel {
+      position: fixed; left: 20px; right: 20px; bottom: 20px; z-index: 2;
+      display: grid; grid-template-columns: minmax(220px, 460px);
+      gap: 10px; justify-content: start;
+    }
+    .card {
+      background: var(--glass); border: 1px solid rgba(255,255,255,.08);
+      border-radius: 16px; padding: 16px 18px; backdrop-filter: blur(8px);
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    .card h2 { margin: 0 0 6px; font-size: 18px; letter-spacing: .3px; }
+    .meta { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+    .card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; row-gap: 6px; column-gap: 10px; }
+    .card dt { color: var(--muted); font-weight: 600; }
+    .card dd { margin: 0; }
+
+    /* Help chip */
+    .helper { position: fixed; right: 20px; top: 20px; z-index: 3; font-size: 12px; color: var(--muted); }
+    .chip { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); padding: 8px 10px; border-radius: 999px; }
+
+    @media (max-width: 560px) {
+      .card { padding: 14px; }
+      .card h2 { font-size: 16px; }
+      .panel { left: 12px; right: 12px; bottom: 12px; }
+      .star { width: 12px; height: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sky" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="title" role="banner">
+    <div class="logo" aria-hidden="true"></div>
+    <div>
+      <div class="brand">HY-CO ONLINE</div>
+      <div class="tag">별자리를 익히는 한 페이지 인터랙티브</div>
+    </div>
+  </header>
+
+  <div class="helper"><span class="chip">별 위에 마우스를 올리면 이름이 뜨고, 클릭하면 정보가 나옵니다.</span></div>
+
+  <!-- Star stage: place stars roughly over your background. The left/top values are percentages of the viewport. -->
+  <main class="stage" role="application" aria-label="별자리 무대">
+    <!-- Summer Triangle -->
+    <button class="star" style="left: 32%; top: 58%;" data-name="베가 (Vega)"
+            data-origin="아랍어 '떨어지는 독수리'에서 유래"
+            data-constellation="거문고자리 (Lyra)"
+            data-notes="여름철 대삼각형을 이루는 1등성 중 하나"></button>
+
+    <button class="star" style="left: 46%; top: 40%;" data-name="데네브 (Deneb)"
+            data-origin="아랍어 '꼬리'에서 유래. 백조자리의 꼬리를 의미"
+            data-constellation="백조자리 (Cygnus)"
+            data-notes="은하수를 가로지르는 십자형 별자리의 꼭짓점"></button>
+
+    <button class="star" style="left: 60%; top: 66%;" data-name="알타이르 (Altair)"
+            data-origin="아랍어 '날아오르는 독수리'에서 유래"
+            data-constellation="독수리자리 (Aquila)"
+            data-notes="견우성으로도 알려짐"></button>
+
+    <!-- Orion pair -->
+    <button class="star" style="left: 72%; top: 72%;" data-name="리겔 (Rigel)"
+            data-origin="아랍어 '발'에서 유래. 오리온의 왼발"
+            data-constellation="오리온자리 (Orion)"
+            data-notes="청백색 초거성"></button>
+
+    <button class="star" style="left: 68%; top: 58%;" data-name="베텔게우스 (Betelgeuse)"
+            data-origin="아랍어 '겨드랑이'에서 유래. 오리온의 오른쪽 어깨"
+            data-constellation="오리온자리 (Orion)"
+            data-notes="적색 초거성"></button>
+
+    <!-- Others -->
+    <button class="star" style="left: 18%; top: 44%;" data-name="카펠라 (Capella)"
+            data-origin="라틴어 '작은 암염소'에서 유래"
+            data-constellation="마차부자리 (Auriga)"
+            data-notes="북반구 겨울철의 밝은 별"></button>
+
+    <button class="star" style="left: 14%; top: 24%;" data-name="폴라리스 (Polaris)"
+            data-origin="라틴어 '북쪽의'에서 유래. 현재의 북극성"
+            data-constellation="작은곰자리 (Ursa Minor)"
+            data-notes="방위 확인의 기준 별"></button>
+
+    <button class="star" style="left: 84%; top: 28%;" data-name="안타레스 (Antares)"
+            data-origin="그리스어 '아레스(화성)에 대항하는 것'에서 유래"
+            data-constellation="전갈자리 (Scorpius)"
+            data-notes="전갈의 심장"></button>
+  </main>
+
+  <!-- Info card -->
+  <section class="panel" aria-live="polite" aria-atomic="true">
+    <article class="card" id="info" tabindex="-1">
+      <h2>별을 클릭해 정보를 확인하세요</h2>
+      <div class="meta">이름, 유래, 연결된 별자리 등의 기본 정보가 표시됩니다.</div>
+      <dl>
+        <dt>이름</dt><dd>—</dd>
+        <dt>이름의 유래</dt><dd>—</dd>
+        <dt>연결된 별자리</dt><dd>—</dd>
+        <dt>메모</dt><dd>—</dd>
+      </dl>
+    </article>
+  </section>
+
+  <script>
+    // Replace background path automatically if the user dropped an image file named as below.
+    (function ensureBackground() {
+      const bg = document.querySelector('.sky');
+      const tryList = [
+        'night-sky.jpg',
+        'stars.jpg',
+        'starry-sky.jpg',
+        // If you upload your file next to this HTML, rename it to one of the above.
+      ];
+      const test = new Image();
+      let i = 0;
+      function tryNext() {
+        if (i >= tryList.length) return;
+        test.src = tryList[i++];
+        test.onload = () => { bg.style.backgroundImage = `radial-gradient(60% 80% at 50% 30%, rgba(255,255,255,0.05), transparent 60%),\nradial-gradient(80% 60% at 20% 80%, rgba(120,160,255,0.06), transparent 60%),\n#050a18 url('${test.src}') center/cover no-repeat`; };
+        test.onerror = tryNext;
+      }
+      tryNext();
+    })();
+
+    // Click handler to populate the info panel
+    const info = document.getElementById('info');
+    const dl = info.querySelector('dl');
+    document.querySelectorAll('.star').forEach(star => {
+      star.addEventListener('click', () => {
+        const name = star.getAttribute('data-name');
+        const origin = star.getAttribute('data-origin');
+        const constel = star.getAttribute('data-constellation');
+        const notes = star.getAttribute('data-notes');
+
+        info.querySelector('h2').textContent = name;
+        const pairs = [
+          ['이름', name],
+          ['이름의 유래', origin],
+          ['연결된 별자리', constel],
+          ['메모', notes]
+        ];
+        dl.innerHTML = pairs.map(([k, v]) => `<dt>${k}</dt><dd>${v || '—'}</dd>`).join('');
+        info.focus({ preventScroll: false });
+      });
+      // Keyboard accessibility
+      star.setAttribute('aria-label', star.getAttribute('data-name'));
+      star.setAttribute('title', star.getAttribute('data-name'));
+    });
+
+    // Optional: parallax on mouse move for a subtle depth feeling
+    const stage = document.querySelector('.stage');
+    document.addEventListener('pointermove', (e) => {
+      const x = (e.clientX / innerWidth - 0.5) * 2; // -1 ~ 1
+      const y = (e.clientY / innerHeight - 0.5) * 2;
+      stage.style.transform = `translate3d(${x * 8}px, ${y * 6}px, 0)`;
+    });
+  </script>
+</body>
+</html>
